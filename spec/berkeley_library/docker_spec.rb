@@ -22,6 +22,20 @@ module BerkeleyLibrary
         1:name=systemd:/docker/12345
       EOL
 
+      KUBEISH_CGROUP = <<~EOL
+        11:perf_event:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        10:hugetlb:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        9:devices:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        8:net_cls,net_prio:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        7:blkio:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        6:cpu,cpuacct:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        5:pids:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        4:cpuset:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        3:freezer:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        2:memory:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+        1:name=systemd:/kubepods.slice/kubepods-besteffort.slice/kubepods-besteffort-pod9a_bc_de_f0_12.slice/cri-containerd-12345.scope
+      EOL
+
       TRADITIONAL_CGROUP = <<~EOL
         11:cpuacct,cpu:/
         10:devices:/
@@ -54,6 +68,12 @@ module BerkeleyLibrary
       it 'is true when /proc/1/cgroup is docker-like' do
         FileUtils.mkdir_p('/proc/1')
         File.write('/proc/1/cgroup', DOCKERISH_CGROUP)
+        expect(BerkeleyLibrary::Docker.running_in_container?).to be true
+      end
+
+      it 'is true when /proc/1/cgroup is kube-like' do
+        FileUtils.mkdir_p('/proc/1')
+        File.write('/proc/1/cgroup', KUBEISH_CGROUP)
         expect(BerkeleyLibrary::Docker.running_in_container?).to be true
       end
 
