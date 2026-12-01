@@ -1,10 +1,13 @@
 require 'spec_helper'
 require 'rails' # require Rails first to mimic load order
+require 'fakefs/spec_helpers'
 require 'berkeley_library/docker'
 
 module BerkeleyLibrary
   describe Docker do
     describe '#running_in_container?' do
+      include FakeFS::SpecHelpers
+
       DOCKERISH_CGROUP = <<~EOL
         11:cpuacct,cpu:/docker/12345
         10:devices:/docker/12345
@@ -33,44 +36,47 @@ module BerkeleyLibrary
         1:name=systemd:/
       EOL
 
+      around(:example) do |example|
+        current_env = ENV.to_hash
+        begin
+          ENV.clear
+          example.run
+        ensure
+          ENV.replace(current_env)
+        end
+      end
+
       it 'is true when /.dockerenv exists' do
-        mock_dockerenv
+        FileUtils.touch('/.dockerenv')
         expect(BerkeleyLibrary::Docker.running_in_container?).to be true
       end
 
       it 'is true when /proc/1/cgroup is docker-like' do
-        mock_dockerenv(false)
-        mock_init_cgroup
+        FileUtils.mkdir_p('/proc/1')
+        File.write('/proc/1/cgroup', DOCKERISH_CGROUP)
+        expect(BerkeleyLibrary::Docker.running_in_container?).to be true
+      end
+
+      it 'is true when `container` is present in environment' do
+        ENV['container'] = 'lxc-libvirt'
+        expect(BerkeleyLibrary::Docker.running_in_container?).to be true
+      end
+
+      it 'is true when /run/.containerenv exists' do
+        FileUtils.mkdir('/run')
+        FileUtils.touch('/run/.containerenv')
         expect(BerkeleyLibrary::Docker.running_in_container?).to be true
       end
 
       it 'is false when /proc/1/cgroup is traditional' do
-        mock_dockerenv(false)
-        mock_init_cgroup(false)
+        FileUtils.mkdir_p('/proc/1')
+        File.write('/proc/1/cgroup', TRADITIONAL_CGROUP)
+
         expect(BerkeleyLibrary::Docker.running_in_container?).to be false
       end
 
-      it 'is false when /proc/1/cgroup does not exist' do
-        mock_dockerenv(false)
-        expect(File)
-          .to receive(:open).with('/proc/1/cgroup')
-          .and_raise(Errno::ENOENT)
+      it 'is false when none of the conditions are true' do
         expect(BerkeleyLibrary::Docker.running_in_container?).to be false
-      end
-
-      private
-
-      def mock_dockerenv(exists = true)
-        expect(File)
-          .to receive(:exist?).with('/.dockerenv')
-          .and_return(exists)
-      end
-
-      def mock_init_cgroup(dockerish = true)
-        expect(File)
-          .to receive(:open).with('/proc/1/cgroup')
-          .and_return(
-            StringIO.new(dockerish ? DOCKERISH_CGROUP : TRADITIONAL_CGROUP))
       end
     end
   end

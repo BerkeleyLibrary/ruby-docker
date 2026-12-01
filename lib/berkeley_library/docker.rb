@@ -7,7 +7,7 @@ module BerkeleyLibrary
   module Docker
     class << self
       def running_in_container?
-        File.exist?('/.dockerenv') || init_cgroup_is_dockerish?
+        File.exist?('/.dockerenv') || init_cgroup_is_dockerish? || containerenv_exists? || container_in_env?
       end
 
       private
@@ -18,6 +18,14 @@ module BerkeleyLibrary
         rescue
           false
         end
+      end
+
+      def containerenv_exists?
+        File.exist?('/run/.containerenv') || File.exist?('/var/run/.containerenv')
+      end
+
+      def container_in_env?
+        ENV.fetch('container', '') != ''
       end
     end
   end
