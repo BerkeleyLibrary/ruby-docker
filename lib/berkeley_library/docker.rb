@@ -5,6 +5,8 @@ require 'berkeley_library/docker/railtie' if defined?(Rails::Railtie)
 
 module BerkeleyLibrary
   module Docker
+    DOCKERISH_CGROUP = '0::/'
+    
     class << self
       def running_in_container?
         File.exist?('/.dockerenv') || init_cgroup_is_dockerish? || env_is_k8sish? || containerenv_exists? || container_in_env?
@@ -14,7 +16,7 @@ module BerkeleyLibrary
 
       def init_cgroup_is_dockerish?
         begin
-          File.open('/proc/1/cgroup').read.match?(%r{(/docker|/lxc)})
+          File.open('/proc/1/cgroup').read.include?(DOCKERISH_CGROUP)
         rescue
           false
         end
