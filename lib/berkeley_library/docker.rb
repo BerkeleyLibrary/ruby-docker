@@ -7,9 +7,11 @@ module BerkeleyLibrary
   module Docker
     DOCKERISH_CGROUP = '0::/'
     
+    CONTAINER_ENV_FILES = %w[/.dockerenv /run/.containerenv /var/run/.containerenv]
+    
     class << self
       def running_in_container?
-        File.exist?('/.dockerenv') || env_is_k8sish? || containerenv_exists? || container_in_env? || init_cgroup_is_dockerish?
+        containerenv_exists? || env_is_k8sish? || container_in_env? || init_cgroup_is_dockerish?
       end
 
       private
@@ -27,7 +29,7 @@ module BerkeleyLibrary
       end
 
       def containerenv_exists?
-        File.exist?('/run/.containerenv') || File.exist?('/var/run/.containerenv')
+        CONTAINER_ENV_FILES.any? { |f| File.exist?(f) }
       end
 
       def container_in_env?

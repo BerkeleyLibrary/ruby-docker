@@ -45,6 +45,12 @@ module BerkeleyLibrary
         expect(BerkeleyLibrary::Docker.running_in_container?).to be true
       end
 
+      it 'is true when /run/.containerenv exists' do
+        FileUtils.mkdir_p('/var/run')
+        FileUtils.touch('/var/run/.containerenv')
+        expect(BerkeleyLibrary::Docker.running_in_container?).to be true
+      end
+
       it 'is false when none of the conditions are true' do
         expect(BerkeleyLibrary::Docker.running_in_container?).to be false
       end
