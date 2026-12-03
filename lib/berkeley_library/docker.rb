@@ -9,14 +9,14 @@ module BerkeleyLibrary
     
     class << self
       def running_in_container?
-        File.exist?('/.dockerenv') || init_cgroup_is_dockerish? || env_is_k8sish? || containerenv_exists? || container_in_env?
+        File.exist?('/.dockerenv') || env_is_k8sish? || containerenv_exists? || container_in_env? || init_cgroup_is_dockerish?
       end
 
       private
 
       def init_cgroup_is_dockerish?
         begin
-          File.open('/proc/1/cgroup').read.include?(DOCKERISH_CGROUP)
+          File.readlines('/proc/1/cgroup', chomp: true).include?(DOCKERISH_CGROUP)
         rescue
           false
         end
